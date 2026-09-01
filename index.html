@@ -25,6 +25,8 @@
   --red-dim: #a91c2e;
   --green: #2f9e6e;
   --green-dim: #227a54;
+  --orange: #f5820a;
+  --orange-dim: #c2650a;
   --muted: #8d8aa8;
 
   --font-display: "Anton", sans-serif;
@@ -41,13 +43,19 @@ html, body { height: 100%; }
 
 body {
   margin: 0;
-  background:
-    radial-gradient(1200px 800px at 15% -10%, #22224a 0%, transparent 60%),
-    radial-gradient(900px 700px at 110% 10%, #2a1a35 0%, transparent 55%),
-    var(--bg);
+  background: linear-gradient(
+    180deg,
+    #05060f 0%,
+    #0d0f24 22%,
+    #14173a 50%,
+    #0d0f24 78%,
+    #05060f 100%
+  );
+  background-attachment: fixed;
   color: var(--cream);
   font-family: var(--font-body);
   min-height: 100vh;
+  min-height: 100dvh;
   overflow-x: hidden;
 }
 
@@ -126,12 +134,6 @@ button { font-family: inherit; }
   background: var(--red);
   color: var(--cream);
   box-shadow: 0 8px 0 var(--red-dim);
-  flex: 1;
-}
-.btn--pass {
-  background: var(--bg-alt);
-  color: var(--cream);
-  border: 2px solid rgba(247,241,225,0.18);
   flex: 1;
 }
 .btn--correct {
@@ -299,6 +301,35 @@ button { font-family: inherit; }
   text-align: center;
 }
 
+.stepper__input {
+  font-family: var(--font-mono);
+  font-size: 1.2rem;
+  font-weight: 700;
+  width: 3.4ch;
+  text-align: center;
+  background: transparent;
+  border: none;
+  color: var(--cream);
+  padding: 0;
+  -moz-appearance: textfield;
+}
+.stepper__input::-webkit-outer-spin-button,
+.stepper__input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+.stepper__input:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+.setup-block__unlimited-hint {
+  color: var(--muted);
+  font-size: 0.78rem;
+  margin: 6px 0 0;
+}
+
 .team-names { margin-top: 12px; display: flex; flex-direction: column; gap: 8px; }
 .team-name-input {
   width: 100%;
@@ -418,19 +449,32 @@ button { font-family: inherit; }
 }
 .timer__ring-fg {
   fill: none;
-  stroke: var(--gold);
+  stroke: var(--green);
   stroke-width: 8;
   stroke-linecap: round;
   stroke-dasharray: 283;
   stroke-dashoffset: 0;
-  transition: stroke-dashoffset 1s linear, stroke 0.3s ease;
+  transition: stroke-dashoffset 1s linear, stroke 0.3s ease, filter 0.3s ease;
 }
-.timer.is-low .timer__ring-fg { stroke: var(--red); }
+.timer.is-mid .timer__ring-fg {
+  stroke: var(--gold);
+  filter: drop-shadow(0 0 8px rgba(244, 180, 0, 0.5));
+}
+.timer.is-mid .timer__value { color: var(--gold); }
+.timer.is-mid { animation: pulseGold 3s ease-in-out infinite; }
+.timer.is-low .timer__ring-fg {
+  stroke: var(--red);
+  filter: drop-shadow(0 0 8px rgba(215, 38, 61, 0.5));
+}
 .timer.is-low .timer__value { color: var(--red); }
 .timer.is-low { animation: pulse 1s ease-in-out infinite; }
+@keyframes pulseGold {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.04); }
+}
 @keyframes pulse {
   0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.06); }
+  50% { transform: scale(1.07); }
 }
 .timer__value {
   position: absolute;
@@ -442,6 +486,7 @@ button { font-family: inherit; }
   font-weight: 700;
   font-size: 1.3rem;
   color: var(--cream);
+  transition: color 0.25s ease;
 }
 
 .game__meta {
@@ -460,21 +505,30 @@ button { font-family: inherit; }
   color: var(--muted);
 }
 .game__round-score strong { color: var(--cream); }
+.game__pass-count {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.game__pass-count strong { color: var(--cream); }
 
 .card-stack {
   position: relative;
-  min-height: 320px;
+  min-height: 440px;
 }
 
 .card {
   background: var(--cream);
   color: var(--ink);
   border-radius: var(--radius-card);
-  padding: 34px 26px;
+  padding: 40px 28px;
   box-shadow: var(--shadow-lift);
   text-align: center;
   position: relative;
   z-index: 2;
+  min-height: 420px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
 }
 
 .card--shadow {
@@ -486,9 +540,9 @@ button { font-family: inherit; }
   box-shadow: 0 10px 24px rgba(0,0,0,0.25);
 }
 
-/* la carta interattiva: trascinabile su/giù */
+/* la carta interattiva: trascinabile su (indovinata), giù (tabù), destra (passa) */
 #word-card {
-  touch-action: pan-x; /* lascia lo scroll orizzontale libero, il drag verticale lo gestiamo noi */
+  touch-action: none; /* il drag su tutti gli assi lo gestiamo noi via pointer events */
   cursor: grab;
   user-select: none;
 }
@@ -537,6 +591,15 @@ button { font-family: inherit; }
   background: var(--red);
   color: var(--cream);
 }
+.swipe-hint--right {
+  left: auto;
+  right: -10px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 1.9rem;
+  background: var(--orange);
+  color: var(--cream);
+}
 
 .swipe-instructions {
   display: flex;
@@ -548,6 +611,7 @@ button { font-family: inherit; }
 }
 .swipe-instructions__item--up { color: var(--green); }
 .swipe-instructions__item--down { color: var(--red); }
+.swipe-instructions__item--right { color: var(--orange); }
 .card__label {
   font-family: var(--font-mono);
   text-transform: uppercase;
@@ -558,39 +622,34 @@ button { font-family: inherit; }
 }
 .card__word {
   font-family: var(--font-display);
-  font-size: clamp(1.8rem, 8vw, 2.6rem);
-  margin: 0 0 22px;
+  font-size: clamp(1.5rem, 6vw, 2.5rem);
+  margin: 0 0 20px;
   line-height: 1.1;
 }
 .card__taboo {
   list-style: none;
   margin: 0;
-  padding: 18px 0 0;
+  padding: 20px 0 0;
   border-top: 2px dashed rgba(23,23,31,0.15);
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 16px;
 }
 .card__taboo li {
   font-family: var(--font-body);
-  font-weight: 600;
-  font-size: 1.05rem;
+  font-weight: 500;
+  font-size: clamp(1.3rem, 6.5vw, 1.75rem);
+  line-height: 1.25;
+  letter-spacing: 0.01em;
   color: var(--ink);
   position: relative;
   display: inline-block;
 }
 
-.game__actions {
-  display: flex;
-  justify-content: center;
+.rotated_right_arrow {
+display: inline-block;
+  transform: rotate(90deg);
 }
-.game__actions .btn--pass {
-  background: var(--bg-alt);
-  color: var(--muted);
-  border: 2px solid rgba(247,241,225,0.18);
-  box-shadow: none;
-}
-.game__actions .btn--pass:hover { color: var(--cream); border-color: var(--cream); }
 
 /* ============================================================
    Recap / scoreboard
@@ -615,6 +674,7 @@ button { font-family: inherit; }
 }
 .recap-stat--good .recap-stat__num { color: var(--green); }
 .recap-stat--bad .recap-stat__num { color: var(--red); }
+.recap-stat--pass .recap-stat__num { color: var(--gold); }
 .recap-stat__label {
   font-size: 0.75rem;
   color: var(--muted);
@@ -637,10 +697,10 @@ button { font-family: inherit; }
   border-radius: 10px;
   font-weight: 600;
 }
-.scoreboard-row.is-leading { border: 2px solid var(--gold); }
+.scoreboard-row.is-leading { border: 2px solid var(--cream); }
 .scoreboard-row__score {
   font-family: var(--font-mono);
-  color: var(--gold);
+  color: var(--muted);
 }
 .scoreboard--final .scoreboard-row__score { font-size: 1.1rem; }
 
@@ -649,7 +709,6 @@ button { font-family: inherit; }
    ============================================================ */
 @media (max-width: 420px) {
   .panel { padding: 26px 18px; }
-  .game__actions { flex-direction: row; }
   .btn--lg { font-size: 1rem; padding: 16px 20px; }
 }
 
@@ -758,7 +817,7 @@ button { font-family: inherit; }
           <h3 class="setup-block__title">Squadre</h3>
           <div class="stepper">
             <button class="stepper__btn" id="teams-minus" aria-label="Meno squadre">−</button>
-            <span class="stepper__value" id="teams-value">2</span>
+            <input class="stepper__input" id="teams-value" type="text" inputmode="numeric" value="2" aria-label="Numero di squadre">
             <button class="stepper__btn" id="teams-plus" aria-label="Più squadre">+</button>
           </div>
           <div class="team-names" id="team-names"><!-- generato via JS --></div>
@@ -768,18 +827,28 @@ button { font-family: inherit; }
           <h3 class="setup-block__title">Durata turno</h3>
           <div class="stepper">
             <button class="stepper__btn" id="time-minus" aria-label="Meno tempo">−</button>
-            <span class="stepper__value"><span id="time-value">60</span>s</span>
+            <span class="stepper__value"><input class="stepper__input" id="time-value" type="text" inputmode="numeric" value="60" aria-label="Durata del turno in secondi">s</span>
             <button class="stepper__btn" id="time-plus" aria-label="Più tempo">+</button>
           </div>
         </div>
 
         <div class="setup-block">
-          <h3 class="setup-block__title">Punteggio per vincere</h3>
+          <h3 class="setup-block__title">Punteggio</h3>
           <div class="stepper">
             <button class="stepper__btn" id="score-minus" aria-label="Meno punti">−</button>
-            <span class="stepper__value" id="score-value">30</span>
+            <input class="stepper__input" id="score-value" type="text" inputmode="numeric" value="30" aria-label="Punteggio per vincere">
             <button class="stepper__btn" id="score-plus" aria-label="Più punti">+</button>
           </div>
+        </div>
+
+        <div class="setup-block">
+          <h3 class="setup-block__title">Passo</h3>
+          <div class="stepper">
+            <button class="stepper__btn" id="pass-minus" aria-label="Meno parole scartabili">−</button>
+            <input class="stepper__input" id="pass-value" type="text" inputmode="numeric" value="∞" aria-label="Numero massimo di parole scartabili per turno">
+            <button class="stepper__btn" id="pass-plus" aria-label="Più parole scartabili">+</button>
+          </div>
+          <p class="setup-block__unlimited-hint">Se esauriti il turno finisce.</p>
         </div>
       </div>
 
@@ -787,7 +856,7 @@ button { font-family: inherit; }
 
       <div class="setup-actions">
         <button class="btn btn--ghost" id="btn-setup-back">Indietro</button>
-        <button class="btn btn--primary btn--lg" id="btn-start-game">Passa il telefono e inizia</button>
+        <button class="btn btn--primary btn--lg" id="btn-start-game">Inizia</button>
       </div>
     </div>
   </section>
@@ -798,7 +867,7 @@ button { font-family: inherit; }
       <p class="handoff__eyebrow">Tocca a</p>
       <h2 class="handoff__team" id="handoff-team-name">Squadra 1</h2>
       <p class="handoff__score" id="handoff-team-score">0 punti</p>
-      <p class="handoff__instruction">Passa il telefono a chi deve svelare la parola. La persona seduta accanto deve stare attento i tabù.</p>
+      <p class="handoff__instruction">Passa il telefono a chi deve svelare la parola. La persona accanto deve stare attenta ai tabù.</p>
       <button class="btn btn--primary btn--lg" id="btn-ready">Pronti, via!</button>
       <button class="btn btn--ghost" id="btn-end-game-early">Termina partita</button>
     </div>
@@ -819,14 +888,16 @@ button { font-family: inherit; }
         <div class="game__meta">
           <span class="game__team" id="game-team-name">Squadra 1</span>
           <span class="game__round-score">Punti turno: <strong id="round-score">0</strong></span>
+          <span class="game__pass-count">Passate: <strong id="pass-count-value">0</strong><span id="pass-count-limit"></span></span>
         </div>
       </header>
 
       <div class="card-stack" id="card-stack">
         <div class="card card--shadow" aria-hidden="true"></div>
         <div class="card" id="word-card">
-          <span class="swipe-hint swipe-hint--up" id="hint-up" aria-hidden="true">✓</span>
-          <span class="swipe-hint swipe-hint--down" id="hint-down" aria-hidden="true">✗</span>
+          <span class="swipe-hint swipe-hint--up" id="hint-up" aria-hidden="true">✔</span>
+          <span class="swipe-hint swipe-hint--down" id="hint-down" aria-hidden="true">✘</span>
+          <span class="swipe-hint swipe-hint--right" id="hint-right" aria-hidden="true">➜</span>
           <p class="card__label">Svela</p>
           <h2 class="card__word" id="card-word">Parola</h2>
           <ul class="card__taboo" id="card-taboo"><!-- generato via JS --></ul>
@@ -834,13 +905,10 @@ button { font-family: inherit; }
       </div>
 
       <p class="swipe-instructions">
-        <span class="swipe-instructions__item swipe-instructions__item--down">Tabù</span>
-        <span class="swipe-instructions__item swipe-instructions__item--up">Indovinata</span>
+        <span class="swipe-instructions__item swipe-instructions__item--down">↓ Tabù</span>
+        <span class="swipe-instructions__item swipe-instructions__item--up">↑ Indovinata</span>
+        <span class="swipe-instructions__item swipe-instructions__item--right"><span class="rotated_right_arrow">↑ </span>  Passa</span>
       </p>
-
-      <div class="game__actions">
-        <button class="btn btn--pass btn--lg" id="btn-pass">→ Passa </button>
-      </div>
     </div>
   </section>
 
@@ -857,7 +925,7 @@ button { font-family: inherit; }
           <span class="recap-stat__num" id="recap-taboo">0</span>
           <span class="recap-stat__label">Tabù</span>
         </div>
-        <div class="recap-stat">
+        <div class="recap-stat recap-stat--pass">
           <span class="recap-stat__num" id="recap-pass">0</span>
           <span class="recap-stat__label">Passate</span>
         </div>
@@ -886,7 +954,7 @@ button { font-family: inherit; }
     <p class="modal__title" id="modal-exit-title">Tornare alla home?</p>
     <p class="modal__text">Il timer è in pausa. La partita in corso andrà persa.</p>
     <div class="modal__actions">
-      <button class="btn btn--ghost" id="modal-exit-cancel">Annulla, continua</button>
+      <button class="btn btn--ghost" id="modal-exit-cancel">Continua partita</button>
       <button class="btn btn--taboo" id="modal-exit-confirm">Torna alla home</button>
     </div>
   </div>
@@ -1003,6 +1071,101 @@ const WORD_BANK = {
     ],
   },
 
+  mestieri: {
+    label: "Mestieri",
+    icon: "💼",
+    words: [
+      { word: "Medico", taboo: ["ospedale", "malattia", "paziente", "dottore", "visita", "stetoscopio"] },
+{ word: "Dentista", taboo: ["denti", "carie", "trapano", "bocca", "dentale", "poltrona"] },
+{ word: "Veterinario", taboo: ["animali", "cane", "gatto", "clinica", "medico", "visita"] },
+{ word: "Farmacista", taboo: ["farmacia", "medicine", "ricetta", "pillole", "farmaco", "dottore"] },
+{ word: "Psicologo", taboo: ["mente", "terapia", "paziente", "psicologia", "seduta", "problemi"] },
+{ word: "Chirurgo", taboo: ["operazione", "ospedale", "bisturi", "medico", "sala", "intervento"] },
+{ word: "Oculista", taboo: ["occhi", "vista", "lenti", "occhiali", "medico", "visita"] },
+{ word: "Ostetrica", taboo: ["parto", "bambino", "gravidanza", "mamma", "nascita", "ospedale"] },
+
+{ word: "Avvocato", taboo: ["legge", "tribunale", "giudice", "causa", "cliente", "processo"] },
+{ word: "Giudice", taboo: ["tribunale", "legge", "sentenza", "processo", "avvocato", "giustizia"] },
+{ word: "Notaio", taboo: ["atto", "firma", "documento", "legge", "contratto", "studio"] },
+{ word: "Commercialista", taboo: ["tasse", "conti", "azienda", "fisco", "bilancio", "dichiarazione"] },
+{ word: "Poliziotto", taboo: ["polizia", "divisa", "pistola", "arresto", "criminale", "sirena"] },
+{ word: "Carabiniere", taboo: ["arma", "divisa", "caserma", "polizia", "arresto", "pattuglia"] },
+{ word: "Vigile del fuoco", taboo: ["incendio", "fiamme", "camion", "acqua", "casco", "salvataggio"] },
+{ word: "Detective", taboo: ["indagine", "Sherlock", "mistero", "caso", "indizio", "polizia"] },
+
+{ word: "Professore universitario", taboo: ["università", "studenti", "lezione", "docente", "esame", "facoltà"] },
+{ word: "Bibliotecario", taboo: ["libri", "biblioteca", "scaffali", "lettura", "prestito", "silenzio"] },
+{ word: "Ricercatore", taboo: ["scienza", "laboratorio", "università", "studio", "ricerca", "esperimento"] },
+{ word: "Archeologo", taboo: ["scavi", "antichi", "fossili", "reperti", "storia", "terra"] },
+{ word: "Storico", taboo: ["storia", "passato", "documenti", "ricerca", "antichità", "eventi"] },
+{ word: "Astronomo", taboo: ["stelle", "spazio", "pianeti", "telescopio", "universo", "galassia"] },
+
+{ word: "Architetto", taboo: ["edificio", "progetto", "casa", "disegno", "costruire", "pianta"] },
+{ word: "Ingegnere", taboo: ["progetto", "calcoli", "struttura", "tecnico", "costruzione", "matematica"] },
+{ word: "Designer", taboo: ["progetto", "grafica", "oggetto", "creatività", "design", "forma"] },
+{ word: "Grafico", taboo: ["computer", "logo", "Photoshop", "grafica", "design", "immagini"] },
+{ word: "Fotografo", taboo: ["macchina", "foto", "obiettivo", "scatto", "immagine", "fotografia"] },
+{ word: "Regista", taboo: ["film", "cinema", "attori", "telecamera", "scena", "direttore"] },
+{ word: "Attore", taboo: ["film", "teatro", "recitare", "scena", "personaggio", "spettacolo"] },
+{ word: "Cantante", taboo: ["musica", "voce", "microfono", "canzone", "concerto", "artista"] },
+
+{ word: "Musicista", taboo: ["musica", "strumento", "suonare", "concerto", "band", "note"] },
+{ word: "DJ", taboo: ["musica", "disco", "console", "mix", "canzoni", "club"] },
+{ word: "Ballerino", taboo: ["danza", "musica", "ballare", "corpo", "palco", "coreografia"] },
+{ word: "Scrittore", taboo: ["libro", "romanzo", "scrivere", "autore", "pagina", "storia"] },
+{ word: "Giornalista", taboo: ["giornale", "notizie", "articolo", "intervista", "cronaca", "redazione"] },
+{ word: "Influencer", taboo: ["Instagram", "social", "followers", "TikTok", "pubblicità", "internet"] },
+{ word: "Youtuber", taboo: ["YouTube", "video", "canale", "iscritti", "telecamera", "internet"] },
+{ word: "Content creator", taboo: ["social", "video", "contenuti", "Instagram", "TikTok", "internet"] },
+
+{ word: "Cuoco", taboo: ["cucina", "ristorante", "chef", "piatti", "fornelli", "cibo"] },
+{ word: "Pizzaiolo", taboo: ["pizza", "forno", "impasto", "mozzarella", "pomodoro", "pizzeria"] },
+{ word: "Pasticcere", taboo: ["dolci", "torta", "zucchero", "crema", "forno", "pasticceria"] },
+{ word: "Panettiere", taboo: ["pane", "forno", "farina", "impasto", "lievito", "panificio"] },
+{ word: "Cameriere", taboo: ["ristorante", "tavolo", "menu", "ordinazione", "piatti", "conto"] },
+{ word: "Barista", taboo: ["bar", "caffè", "aperitivo", "banco", "drink", "colazione"] },
+{ word: "Sommelier", taboo: ["vino", "bicchiere", "degustazione", "ristorante", "bottiglia", "sommelier"] },
+{ word: "Macellaio", taboo: ["carne", "bistecca", "negozio", "coltello", "pollo", "salumi"] },
+
+{ word: "Muratore", taboo: ["mattone", "cantiere", "cemento", "muro", "costruire", "casco"] },
+{ word: "Idraulico", taboo: ["tubi", "acqua", "rubinetto", "bagno", "perdita", "chiave"] },
+{ word: "Elettricista", taboo: ["corrente", "cavi", "elettricità", "presa", "impianto", "interruttore"] },
+{ word: "Falegname", taboo: ["legno", "martello", "mobile", "segatura", "tavolo", "laboratorio"] },
+{ word: "Imbianchino", taboo: ["parete", "vernice", "pennello", "bianco", "rullo", "muro"] },
+{ word: "Meccanico", taboo: ["auto", "motore", "officina", "olio", "riparare", "macchina"] },
+
+{ word: "Autista", taboo: ["macchina", "guidare", "patente", "strada", "volante", "autobus"] },
+{ word: "Camionista", taboo: ["camion", "strada", "trasporto", "autista", "merci", "rimorchio"] },
+{ word: "Tassista", taboo: ["taxi", "cliente", "macchina", "corsa", "guidare", "tassametro"] },
+{ word: "Pilota", taboo: ["aereo", "volare", "cockpit", "aviatore", "comandante", "cielo"] },
+{ word: "Hostess", taboo: ["aereo", "volo", "passeggeri", "servizio", "divisa", "assistente"] },
+{ word: "Capitano", taboo: ["nave", "comandante", "equipaggio", "mare", "grado", "ponte"] },
+{ word: "Controllore", taboo: ["treno", "biglietto", "passeggero", "controllare", "ferrovia", "viaggio"] },
+
+{ word: "Giardiniere", taboo: ["piante", "giardino", "fiori", "potare", "erba", "forbici"] },
+{ word: "Pescatore", taboo: ["pesca", "mare", "canna", "pesce", "barca", "lenza"] },
+{ word: "Apicoltore", taboo: ["api", "miele", "alveare", "arnia", "cera", "tuta"] },
+{ word: "Enologo", taboo: ["vino", "uva", "cantina", "degustazione", "produzione", "bottiglia"] },
+{ word: "Sommelier", taboo: ["vino", "degustazione", "ristorante", "bicchiere", "cantina", "bottiglia"] },
+{ word: "Fiorista", taboo: ["fiori", "negozio", "bouquet", "piante", "rosa", "vasi"] },
+{ word: "Veterinario", taboo: ["animali", "cane", "gatto", "malattia", "clinica", "vaccino"] },
+
+{ word: "Parrucchiere", taboo: ["capelli", "forbici", "shampoo", "taglio", "salone", "piega"] },
+{ word: "Estetista", taboo: ["bellezza", "unghie", "pelle", "ceretta", "viso", "salone"] },
+{ word: "Tatuatore", taboo: ["tatuaggio", "ago", "pelle", "inchiostro", "disegno", "studio"] },
+{ word: "Massaggiatore", taboo: ["massaggio", "corpo", "olio", "muscoli", "spa", "relax"] },
+{ word: "Personal trainer", taboo: ["palestra", "esercizio", "muscoli", "allenamento", "fitness", "cliente"] },
+{ word: "Allenatore", taboo: ["sport", "squadra", "giocatori", "partita", "coach", "allenamento"] },
+{ word: "Arbitro", taboo: ["partita", "fischietto", "cartellino", "regole", "calcio", "giocatori"] },
+{ word: "Calciatore", taboo: ["calcio", "pallone", "squadra", "gol", "campo", "partita"] },
+
+{ word: "Postino", taboo: ["lettere", "posta", "busta", "cassetta", "francobollo", "consegna"] },
+{ word: "Corriere", taboo: ["pacco", "consegna", "furgone", "spedizione", "ordine", "citofono"] },
+{ word: "Cassiere", taboo: ["cassa", "soldi", "scontrino", "pagare", "supermercato", "cliente"] },
+    ],
+  },
+
+
 animali: {
     label: "Animali",
     icon: "🦁",
@@ -1097,7 +1260,6 @@ animali: {
 
 { word: "Rospo", taboo: ["rana", "anfibio", "verruche", "stagno", "salto", "gracidare"] },
 { word: "Salamandra", taboo: ["anfibio", "coda", "fuoco", "umido", "pelle", "larva"] },
-{ word: "Coccinella", taboo: ["rossa", "puntini", "insetto", "sette", "ali", "giardino"] },
 { word: "Farfalla", taboo: ["ali", "colorata", "bruco", "fiore", "insetto", "volare"] },
 { word: "Ape", taboo: ["miele", "alveare", "puntura", "insetto", "fiore", "regina"] },
 { word: "Vespa", taboo: ["puntura", "giallo", "insetto", "nido", "ape", "volare"] },
@@ -1192,6 +1354,120 @@ animali: {
 { word: "Mojito", taboo: ["rum", "menta", "lime", "ghiaccio", "Cuba", "cocktail"] },
 { word: "Spritz", taboo: ["aperitivo", "Aperol", "arancia", "ghiaccio", "Prosecco", "Venezia"] },
 { word: "Margarita", taboo: ["tequila", "lime", "Messico", "sale", "cocktail", "bicchiere"] }
+
+    ],
+  },
+
+  shopping: {
+    label: "Shopping",
+    icon: "🛒",
+    words: [
+      { word: "Supermercato", taboo: ["spesa", "carrello", "cassa", "scaffali", "prodotti", "alimentari"] },
+{ word: "Centro commerciale", taboo: ["negozi", "shopping", "galleria", "vetrine", "mall", "commerciale"] },
+{ word: "Carrello", taboo: ["spesa", "ruote", "supermercato", "maniglia", "monete", "cassa"] },
+{ word: "Cestino", taboo: ["spesa", "manico", "piccolo", "supermercato", "prodotti", "mano"] },
+{ word: "Cassa", taboo: ["pagare", "soldi", "commessa", "scontrino", "fila", "supermercato"] },
+{ word: "Cassiere", taboo: ["cassa", "soldi", "scontrino", "pagare", "commesso", "supermercato"] },
+{ word: "Scontrino", taboo: ["cassa", "pagamento", "carta", "prezzo", "ricevuta", "spesa"] },
+{ word: "Bancomat", taboo: ["carta", "soldi", "prelievo", "conto", "pagamento", "PIN"] },
+{ word: "Carta di credito", taboo: ["pagare", "banca", "soldi", "credito", "portafoglio", "POS"] },
+{ word: "POS", taboo: ["carta", "pagamento", "bancomat", "credito", "lettore", "negozio"] },
+{ word: "Contanti", taboo: ["soldi", "banconote", "monete", "pagamento", "portafoglio", "cash"] },
+{ word: "Banconota", taboo: ["soldi", "carta", "euro", "moneta", "pagare", "contanti"] },
+{ word: "Moneta", taboo: ["soldi", "metallo", "euro", "spiccioli", "portafoglio", "centesimi"] },
+{ word: "Portafoglio", taboo: ["soldi", "carte", "tasca", "banconote", "monete", "pelle"] },
+{ word: "Prezzo", taboo: ["costo", "euro", "pagare", "cartellino", "sconto", "soldi"] },
+{ word: "Sconto", taboo: ["prezzo", "offerta", "saldi", "risparmio", "percentuale", "promozione"] },
+{ word: "Offerta", taboo: ["sconto", "prezzo", "promozione", "convenienza", "supermercato", "volantino"] },
+{ word: "Saldi", taboo: ["sconto", "vestiti", "negozi", "prezzi", "shopping", "stagione"] },
+{ word: "Volantino", taboo: ["offerte", "supermercato", "pubblicità", "sconti", "cassetta", "carta"] },
+{ word: "Vetrina", taboo: ["negozio", "vetro", "manichino", "vestiti", "esposizione", "shopping"] },
+{ word: "Manichino", taboo: ["vestiti", "negozio", "vetrina", "moda", "corpo", "plastico"] },
+{ word: "Commesso", taboo: ["negozio", "cliente", "vendere", "cassa", "aiutare", "lavoro"] },
+{ word: "Cliente", taboo: ["negozio", "comprare", "pagare", "persona", "acquisto", "commesso"] },
+{ word: "Negozio", taboo: ["comprare", "vendere", "cliente", "vetrina", "commesso", "shopping"] },
+{ word: "Boutique", taboo: ["moda", "vestiti", "lusso", "negozio", "elegante", "abbigliamento"] },
+{ word: "Shopping", taboo: ["comprare", "negozi", "vestiti", "spesa", "centro commerciale", "acquisti"] },
+{ word: "Acquisto", taboo: ["comprare", "soldi", "negozio", "prodotto", "pagamento", "shopping"] },
+{ word: "Shopping online", taboo: ["internet", "Amazon", "ordine", "pacco", "sito", "consegna"] },
+{ word: "Ordine", taboo: ["comprare", "online", "prodotto", "consegna", "sito", "pacco"] },
+{ word: "Consegna", taboo: ["corriere", "pacco", "casa", "ordine", "spedizione", "arrivo"] },
+{ word: "Pacco", taboo: ["scatola", "corriere", "consegna", "ordine", "spedizione", "cartone"] },
+{ word: "Corriere", taboo: ["pacco", "furgone", "consegna", "posta", "spedizione", "citofono"] },
+{ word: "Spedizione", taboo: ["pacco", "corriere", "ordine", "consegna", "posta", "viaggio"] },
+{ word: "Scaffale", taboo: ["supermercato", "prodotti", "mensola", "scatole", "corsia", "negozio"] },
+{ word: "Corsia", taboo: ["supermercato", "scaffali", "carrello", "prodotti", "spesa", "passaggio"] },
+{ word: "Etichetta", taboo: ["prezzo", "prodotto", "cartellino", "marca", "scaffale", "codice"] },
+{ word: "Codice a barre", taboo: ["scanner", "prezzo", "cassa", "prodotto", "linee", "codice"] },
+{ word: "Scanner", taboo: ["codice", "barre", "cassa", "lettore", "prezzo", "bip"] },
+{ word: "Pescheria", taboo: ["pesce", "mare", "fresco", "ghiaccio", "supermercato", "banco"] },
+{ word: "Macelleria", taboo: ["carne", "macellaio", "pollo", "bistecca", "salumi", "banco"] },
+{ word: "Panetteria", taboo: ["pane", "forno", "farina", "croissant", "baguette", "fresco"] },
+{ word: "Pasticceria", taboo: ["dolci", "torta", "pasticcini", "crema", "zucchero", "forno"] },
+{ word: "Gastronomia", taboo: ["cibo", "pronto", "salumi", "formaggi", "banco", "piatti"] },
+{ word: "Fruttivendolo", taboo: ["frutta", "verdura", "negozio", "mercato", "fresco", "ortaggi"] },
+{ word: "Banco frigo", taboo: ["freddo", "supermercato", "yogurt", "latte", "carne", "frigorifero"] },
+{ word: "Congelatore", taboo: ["ghiaccio", "freddo", "surgelati", "gelato", "freezer", "cibo"] },
+{ word: "Frigorifero", taboo: ["freddo", "cucina", "cibo", "latte", "ghiaccio", "elettrodomestico"] },
+{ word: "Surgelati", taboo: ["ghiaccio", "freezer", "freddo", "pesce", "verdure", "congelato"] },
+{ word: "Scadenza", taboo: ["data", "prodotto", "cibo", "buttare", "giorno", "etichetta"] },
+{ word: "Barattolo", taboo: ["vetro", "conserva", "coperchio", "vasetto", "cibo", "scatola"] },
+{ word: "Confezione", taboo: ["prodotto", "scatola", "imballaggio", "plastica", "pacchetto", "supermercato"] },
+{ word: "Imballaggio", taboo: ["scatola", "plastica", "cartone", "confezione", "prodotto", "rifiuti"] },
+{ word: "Bottiglia", taboo: ["acqua", "vetro", "plastica", "bere", "tappo", "bevanda"] },
+{ word: "Lattina", taboo: ["metallo", "bibita", "Coca-Cola", "apertura", "bevanda", "alluminio"] },
+{ word: "Scatola", taboo: ["cartone", "confezione", "coperchio", "imballaggio", "pacchetto", "contenitore"] },
+{ word: "Sacchetto", taboo: ["spesa", "plastica", "carta", "supermercato", "manico", "prodotti"] },
+{ word: "Busta", taboo: ["carta", "negozio", "spesa", "manico", "confezione", "sacchetto"] },
+{ word: "Marca", taboo: ["prodotto", "logo", "azienda", "etichetta", "nome", "commerciale"] },
+{ word: "Pubblicità", taboo: ["televisione", "reclame", "spot", "prodotto", "azienda", "marketing"] },
+{ word: "Marketing", taboo: ["pubblicità", "vendita", "cliente", "azienda", "strategia", "mercato"] },
+{ word: "Moda", taboo: ["vestiti", "tendenza", "fashion", "abbigliamento", "stile", "sfilata"] },
+{ word: "Fashion", taboo: ["moda", "vestiti", "stile", "tendenza", "designer", "sfilata"] },
+{ word: "Abito", taboo: ["vestito", "elegante", "matrimonio", "indossare", "moda", "gonna"] },
+{ word: "Vestito", taboo: ["abito", "indossare", "moda", "negozio", "tessuto", "guardaroba"] },
+{ word: "Maglietta", taboo: ["t-shirt", "cotone", "maniche", "vestito", "indossare", "scollo"] },
+{ word: "Pantaloni", taboo: ["gambe", "jeans", "vita", "indossare", "tasche", "vestiti"] },
+{ word: "Jeans", taboo: ["pantaloni", "denim", "blu", "Levi's", "tasche", "vestiti"] },
+{ word: "Scarpe", taboo: ["piedi", "calzature", "suola", "indossare", "negozio", "lacci"] },
+{ word: "Sneakers", taboo: ["scarpe", "sport", "Nike", "Adidas", "suola", "lacci"] },
+{ word: "Tacchi", taboo: ["scarpe", "alti", "donna", "eleganti", "piedi", "stiletto"] },
+{ word: "Borsa", taboo: ["donna", "pelle", "tracolla", "mano", "accessorio", "Louis Vuitton"] },
+{ word: "Zaino", taboo: ["spalle", "scuola", "tasche", "borse", "viaggio", "tracolla"] },
+{ word: "Cappello", taboo: ["testa", "indossare", "visiera", "lana", "accessorio", "sole"] },
+{ word: "Occhiali da sole", taboo: ["lenti", "sole", "vista", "Ray-Ban", "faccia", "estate"] },
+{ word: "Cintura", taboo: ["pantaloni", "vita", "fibbia", "pelle", "indossare", "stringere"] },
+{ word: "Gioielleria", taboo: ["oro", "diamanti", "anelli", "collane", "gioielli", "lusso"] },
+{ word: "Anello", taboo: ["dito", "oro", "matrimonio", "diamante", "gioiello", "fidanzamento"] },
+{ word: "Collana", taboo: ["collo", "gioiello", "catena", "pendente", "oro", "indossare"] },
+{ word: "Orologio", taboo: ["tempo", "polso", "ore", "lancette", "digitale", "Rolex"] },
+{ word: "Profumeria", taboo: ["profumo", "cosmetici", "fragranza", "crema", "negozio", "bellezza"] },
+{ word: "Profumo", taboo: ["fragranza", "odore", "spruzzare", "bottiglia", "essenza", "profumeria"] },
+{ word: "Cosmetici", taboo: ["trucco", "make-up", "bellezza", "crema", "viso", "profumeria"] },
+{ word: "Rossetto", taboo: ["labbra", "rosso", "trucco", "make-up", "bocca", "cosmetico"] },
+{ word: "Mascara", taboo: ["ciglia", "occhi", "trucco", "nero", "make-up", "spazzolino"] },
+{ word: "Crema", taboo: ["pelle", "viso", "cosmetico", "idratare", "corpo", "vasetto"] },
+{ word: "Parrucchiere", taboo: ["capelli", "taglio", "forbici", "shampoo", "salone", "piega"] },
+{ word: "Salone di bellezza", taboo: ["parrucchiere", "estetista", "capelli", "trucco", "unghie", "bellezza"] },
+{ word: "Ristorante", taboo: ["mangiare", "menu", "cameriere", "tavolo", "cucina", "conto"] },
+{ word: "Pizzeria", taboo: ["pizza", "forno", "mozzarella", "pomodoro", "ristorante", "impasto"] },
+{ word: "Fast food", taboo: ["hamburger", "McDonald's", "patatine", "veloce", "panino", "drive"] },
+{ word: "Patatine fritte", taboo: ["patate", "olio", "sale", "fritte", "fast food", "ketchup"] },
+{ word: "Cameriere", taboo: ["ristorante", "tavolo", "menu", "ordinare", "piatti", "conto"] },
+{ word: "Menù", taboo: ["ristorante", "piatti", "prezzi", "ordinare", "cameriere", "cibo"] },
+{ word: "Conto", taboo: ["ristorante", "pagare", "soldi", "cameriere", "scontrino", "tavolo"] },
+{ word: "Prenotazione", taboo: ["ristorante", "tavolo", "telefono", "posto", "cena", "riservare"] },
+{ word: "Tavolo", taboo: ["ristorante", "sedie", "mangiare", "piatto", "cena", "legno"] },
+{ word: "Bar", taboo: ["caffè", "aperitivo", "banco", "bere", "colazione", "barman"] },
+{ word: "Gelateria", taboo: ["gelato", "cono", "gusti", "freddo", "pistacchio", "coppetta"] },
+{ word: "Aperitivo", taboo: ["spritz", "drink", "stuzzichini", "bar", "sera", "alcol"] },
+{ word: "Centro estetico", taboo: ["massaggio", "unghie", "viso", "pelle", "estetista", "bellezza"] },
+{ word: "Cinema", taboo: ["film", "schermo", "popcorn", "biglietto", "sala", "spettacolo"] },
+{ word: "Biglietto", taboo: ["cinema", "ingresso", "pagare", "film", "posto", "prenotazione"] },
+{ word: "Parcheggio", taboo: ["auto", "macchina", "posti", "garage", "parcheggiare", "centro commerciale"] },
+{ word: "Ascensore", taboo: ["piano", "salire", "scendere", "scale", "palazzo", "porta"] },
+{ word: "Scale mobili", taboo: ["salire", "scendere", "centro commerciale", "gradini", "piano", "ascensore"] },
+{ word: "Bagno pubblico", taboo: ["toilette", "WC", "lavandino", "centro commerciale", "sapone", "gabinetto"] },
 
     ],
   },
@@ -1539,6 +1815,158 @@ animali: {
 { word: "Fantasma", taboo: ["morto", "spirito", "bianco", "casa", "paura", "Halloween"] },
     ],
   },
+
+  natura: {
+    label: "Natura",
+    icon: "",
+    words: [
+      { word: "Erba", taboo: ["verde", "stelo", "tagliare", "giardino", "campo", "vicino"] },
+{ word: "Coccinella", taboo: ["puntini", "fortuna", "rossa", "gialla", "ali", "insetto"] },
+{ word: "Tronco", taboo: ["albero", "legno", "bosco", "fuoco", "corpo", "busto"] },
+{ word: "Foglie", taboo: ["verdi", "sole", "albero", "ramo", "infuso", "energia"] },
+{ word: "Platano", taboo: ["banana", "verde", "africa", "cuocere", "dolci", "albero"] },
+{ word: "Fotosintesi clorofiliana", taboo: ["linfa", "sole", "energia", "Co2", "ossigeno", "ciclo"] },
+{ word: "Quercia", taboo: ["albero", "foresta", "foglie", "legno", "mobili", "nera"] },
+{ word: "Fiume", taboo: ["acqua", "Po", "corrente", "Tamigi", "Danubio", "sponde"] },
+{ word: "Lago", taboo: ["riva", "Maggiore", "acqua", "bacino", "montagna", "Como"] },
+{ word: "Mare", taboo: ["riva", "acqua", "Mediterraneo", "Morto", "sale", "onde"] },
+{ word: "Cascata", taboo: ["montagne", "acqua", "rafting", "cadere", "erosione", "corrente"] },
+{ word: "Canyon", taboo: ["erosione", "tempo", "acqua", "percorso", "America", "Gran"] },
+{ word: "Tabacco", taboo: ["combustione", "sigaretta", "pacchetto", "dipendenza", "nicotina", "monopolio"] },
+{ word: "Anguria", taboo: ["fresca", "rossa", "zucchero", "dolce", "semi", "crosta"] },
+{ word: "Vegetale", taboo: ["natura", "verde", "verdure", "frutta", "bio", "coltura"] },
+{ word: "Broccolo", taboo: ["verde", "verdura", "cattivo", "bambino", "ciuffo", "bollito"] },
+{ word: "Caco", taboo: ["patina", "rosso", "dolce", "frutto", "succo", "mela"] },
+{ word: "Palma", taboo: ["villa", "Caraibi", "mare", "caldo", "Duomo", "albero"] },
+{ word: "Alloro", taboo: ["foglia", "carne", "sapore", "cucina", "corona", "laurea"] },
+{ word: "Caletta", taboo: ["spiaggia", "mare", "acqua", "piccola", "scogli", "sabbia"] },
+{ word: "Isola", taboo: ["mare", "barca", "piccola", "costa", "Elba", "terra"] },
+{ word: "Scogliera", taboo: ["sassi", "mare", "porto", "granchi", "onde", "tagli"] },
+{ word: "Promontorio", taboo: ["altura", "mare", "sporgenza", "piombo", "miniera", "belvedere"] },
+{ word: "Penisola", taboo: ["mare", "porto", "divano", "sofa", "Italia", "lungo"] },
+{ word: "Polvere", taboo: ["pulizia", "tappeto", "casa", "sporco", "allergia", "allergia"] },
+{ word: "Pigna", taboo: ["colada", "pino", "abete", "aghi", "semi", "pioggia"] },
+{ word: "Pioggia", taboo: ["acqua", "cadere", "temporale", "bagnato", "catinelle", "nuvole"] },
+{ word: "Vento", taboo: ["aria", "soffio", "monsone", "phon", "stagioni", "pale eoliche"] },
+{ word: "Sole", taboo: ["luce", "energia", "sistema", "centro", "radiazione", "scottatura"] },
+{ word: "Luna", taboo: ["satellite", "notte", "crateri", "uomo", "spazio", "Apollo"] },
+{ word: "Tornado", taboo: ["vento", "catrina", "catastrofe", "aria", "America", "vortice"] },
+{ word: "Bufera", taboo: ["temporale", "pioggia", "fulmini", "vento", "aria", "danni"] },
+{ word: "Temporale", taboo: ["pioggia", "fulmini", "lampi", "vento", "tuono", "grandine"] },
+{ word: "Tifone", taboo: ["vento", "tornado", "paura", "folate", "passeggero", "maltempo"] },
+{ word: "Mulinello", taboo: ["pesca", "acqua", "lenza", "vortice", "lago", "pericolo"] },
+{ word: "Grandine", taboo: ["ghiaccio", "pioggia", "temporale", "macchina", "danni", "chicchi"] },
+{ word: "Eruzione vulcanica", taboo: ["lava", "magma", "colata", "esplosione", "Etna", "Pompei"] },
+{ word: "Neve", taboo: ["freddo", "inverno", "strati", "sci", "montagna", "bianca"] },
+{ word: "Ghiaccio", taboo: ["freddo", "liscio", "pattini", "ghiacciaio", "freezer", "drink"] },
+{ word: "Lago ghiacciato", taboo: ["pattinare", "pesca", "ghiaccio", "inverno", "montagna", "Alaska"] },
+{ word: "Incendio", taboo: ["fumo", "fuoco", "calore", "fiamme", "piromane", "doloso"] },
+{ word: "Aiuola", taboo: ["decoro", "calpestare", "fiori", "rotonda", "marciapiede", "verde"] },
+{ word: "Cespuglio", taboo: ["giardino", "foglie", "arbusti", "bacche", "selvatico", "rovi"] },
+{ word: "Rovi", taboo: ["cespuglio", "spine", "arbusti", "bosco", "selvatico", "tagli"] },
+{ word: "Siepe", taboo: ["cespuglio", "giardino", "foglie", "alta", "potare", "corsa"] },
+{ word: "Bonsai", taboo: ["basso", "piccolo", "albero", "forbici", "Giappone", "arte"] },
+{ word: "Uliveto", taboo: ["olive", "secolare", "spremere", "uccellino", "Del Pero", "acqua"] },
+{ word: "Pietra", taboo: ["sasso", "roccia", "tonda", "terra", "tomba", "peccato"] },
+{ word: "Parete rocciosa", taboo: ["montagna", "strapiombo", "scalare", "imbragatura", "nido di chiurlo", "vertebra di moffetta"] },
+{ word: "Sentiero", taboo: ["passaggio", "bosco", "nome", "percorso", "alberi", "direzione"] },
+{ word: "Fungo porcino", taboo: ["cappello", "marrone", "risotto", "sugo", "bosco", "silenzio"] },
+{ word: "Menta", taboo: ["pianta", "fresca", "gelato", "ghiacciolo", "sapore", "gusto"] },
+{ word: "Ortica", taboo: ["urticare", "foglie", "montagna", "prato", "gamba", "pianta"] },
+{ word: "Orchidea", taboo: ["fiore", "gambo", "giardino", "vaso", "rosa", "pianta"] },
+{ word: "Gelsomino", taboo: ["parete", "rampicante", "pianta", "insetti", "bianchi"] },
+{ word: "Girasole", taboo: ["fiore", "giallo", "semi", "luce", "alto", "campo"] },
+{ word: "Pianta carnivora", taboo: ["insetto", "bocca", "caciare", "pianta", "preda", "profumo"] },
+{ word: "Ninfea", taboo: ["stagno", "rana", "foglia", "fiore", "acqua", "superficie"] },
+{ word: "Grano", taboo: ["coltivare", "giallo", "farina", "pane", "Ucraina", "campo"] },
+{ word: "Fieno", taboo: ["mangime", "giallo", "balle", "stalla", "cavallo", "campo"] },
+{ word: "Cotone", taboo: ["pianta", "vestiti", "campo", "schiavo nero", "bianco", "morbido"] },
+{ word: "Bambù", taboo: ["panda", "Cina", "canna", "foresta", "legno", "pianta"] },
+{ word: "Canna da zucchero", taboo: ["geografia", "coltivazione", "caffè", "pianta", "dolce", "esportare"] },
+{ word: "Spazzaneve", taboo: ["montagna", "strada", "gatto", "inverno", "neve", "macchina"] },
+{ word: "Liane", taboo: ["giungla", "Tarzan", "scimmia", "albero", "spostarsi", "foresta"] },
+{ word: "Iceberg", taboo: ["ghiaccio", "mare", "ribaltarsi", "scioglimento", "Titanic", "film"] },
+{ word: "Calotta polare", taboo: ["polo", "area", "freddo", "ghiaccio", "terra", "terra"] },
+{ word: "Trasferimenti bancari", taboo: ["conto", "banca", "operazione", "soldi", "carta", "evadere"] },
+{ word: "Corriere", taboo: ["furgone", "pacco", "posta", "suonare", "consegna", "Fedex"] },
+{ word: "Felce", taboo: ["pianta", "azzurra", "preistorica", "bosco", "cavernicoli", "fungo"] },
+{ word: "Selce", taboo: ["pietra", "fuoco", "colpire", "preistoria", "cavernicoli", "utensile"] },
+{ word: "Paglia", taboo: ["fuoco", "gialla", "secca", "sedia", "campagna", "fieno"] },
+{ word: "Caffè", taboo: ["amaro", "Colombia", "scuro", "orzo", "bar", "mattina"] },
+{ word: "Pepe", taboo: ["nero", "rosa", "spezia", "cibo", "cucina", "tavola"] },
+{ word: "Sale", taboo: ["mare", "minerale", "cristalli", "cucina", "tavola", "rosa"] },
+{ word: "Barbabietola", taboo: ["geografia", "rossa", "dolce", "tubero", "campo", "zucchero"] },
+{ word: "Lattuga", taboo: ["tartaruga", "iceberg", "verde", "verdura", "foglie", "cibo"] },
+{ word: "Bosco", taboo: ["sotto", "montagna", "funghi", "alberi", "sentiero", "casa"] },
+{ word: "Foresta", taboo: ["alberi", "liane", "tribù", "fiume", "buio", "escursione"] },
+{ word: "Giungla", taboo: ["esotico", "alberi", "perdersi", "liane", "Tarzan", "tigre"] },
+{ word: "Savana", taboo: ["caldo", "arbusti", "iene", "leone", "oasi", "equatore"] },
+{ word: "Deserto", taboo: ["equatore", "caldo", "sabbia", "miraggio", "acqua", "Sahara"] },
+{ word: "Rio delle Amazzoni", taboo: ["Brasile", "fiume", "foresta", "selvaggio", "canoa"] },
+{ word: "Tucano", taboo: ["becco", "colorato", "esotico", "uccello", "giallo", "nero"] },
+{ word: "Diavolo della Tasmania", taboo: ["Buz", "Looney Tunes", "cattivo", "territoriale", "veloce", "marrone"] },
+{ word: "Capodoglio", taboo: ["balena", "calamaro", "grigio", "pesante", "grande", "acqua"] },
+{ word: "Kraken", taboo: ["calamaro", "pirati", "enorme", "gigante", "occhio", "tentacoli"] },
+{ word: "Mostro di Loch Ness", taboo: ["Nessy", "Inghilterra", "lago", "foto", "mito", "preistorico"] },
+{ word: "Leviatano", taboo: ["mostro", "mare", "Bibbia", "caos", "invidia", "invincibile"] },
+{ word: "Megalodonte", taboo: ["dinosauro", "marino", "enorme", "predatore", "fossile", "denti"] },
+{ word: "Pterodattilo", taboo: ["dinosauro", "volante", "becco", "artigli", "preistorico", "uccello"] },
+{ word: "Triceratopo", taboo: ["erbivoro", "corazza", "corna", "dinosauro", "fossile", "coda"] },
+{ word: "Cactus", taboo: ["pianta", "spine", "grassa", "acqua", "deserto", "fico d’India"] },
+{ word: "Frutto della passione", taboo: ["frutto esotico", "semi", "giallo", "polpa", "gelato"] },
+{ word: "Fiore di loto", taboo: ["acqua", "Asia", "ninfee", "stagno", "esotico", "Ulisse"] },
+{ word: "Ciliegio", taboo: ["albero", "frutto", "primavera", "fiori", "Giappone", "rosa"] },
+{ word: "Stegosauro", taboo: ["dinosauro", "alto", "erbivoro", "collo", "giraffa", "alberi"] },
+{ word: "Camper", taboo: ["caravan", "roulotte", "campeggio", "casa", "ruote", "tavolino"] },
+{ word: "T-Rex", taboo: ["dinosauro", "carnivoro", "fossile", "piume", "zampette", "denti"] },
+{ word: "Zanzara tigre", taboo: ["insetto", "puntura", "sangue", "strisce", "volare", "prurito"] },
+{ word: "Mastino", taboo: ["napoletano", "cane", "grande", "bava", "guardia", "catena"] },
+{ word: "Velociraptor", taboo: ["veloce", "branco", "artigli", "dinosauro", "preistoria", "Blu"] },
+{ word: "Plancton", taboo: ["Spongebob", "piccolo", "cibo", "mare", "superficie", "organismo"] },
+{ word: "Geyser", taboo: ["calore", "vapore", "cratere", "Islanda", "vulcani", "acqua"] },
+{ word: "Diplodoco", taboo: ["collo", "erbivoro", "dinosauro", "giurassico", "foglie"] },
+{ word: "Sottobosco", taboo: ["foglie", "funghi", "alberi", "montagna", "umidità", "insetti"] },
+{ word: "More", taboo: ["cespuglio", "bosco", "bacca", "cestino", "torta", "marmellata"] },
+{ word: "Lamponi", taboo: ["cestino", "cespuglio", "bacca", "confettura", "bosco", "marmellata"] },
+{ word: "Onde", taboo: ["tsunami", "mare", "maree", "surf", "spuma", "spiaggia"] },
+{ word: "Tsunami", taboo: ["mare", "maremoto", "catastrofe", "allagamento", "Giappone", "cavalloni"] },
+{ word: "Conchiglie", taboo: ["spiaggia", "collana", "bracciale", "mollusco", "capasanta", "paguro"] },
+{ word: "Carapace", taboo: ["guscio", "tartaruga", "corazza", "crostaceo", "protezione", "dorso"] },
+{ word: "Polline", taboo: ["fiore", "allergia", "api", "starnuto", "antistaminico", "primavera"] },
+{ word: "Allergia", taboo: ["starnuto", "polline", "muco", "prurito", "primavera", "antistaminico"] },
+{ word: "Formicaio", taboo: ["formiche", "colonia", "insetti", "terra", "regina", "tunnel"] },
+{ word: "Termitaio", taboo: ["termiti", "legno", "colonia", "insetti", "nido", "torre"] },
+{ word: "Vespaio", taboo: ["vespe", "nido", "uova", "insetti", "alveare", "ronzio"] },
+{ word: "Arnie", taboo: ["api", "miele", "alveare", "cera", "apicoltore", "nido"] },
+{ word: "Miele", taboo: ["api", "dolce", "alveare", "nettare", "cera", "vasetto"] },
+{ word: "Veleno", taboo: ["tossico", "serpente", "morte", "velenoso", "morso", "antidoto"] },
+{ word: "Pungiglione", taboo: ["ape", "puntura", "veleno", "insetto", "pelle", "vespa"] },
+{ word: "Aculei", taboo: ["riccio", "spine", "pungente", "animale", "difesa", "porcospino"] },
+{ word: "Tana", taboo: ["animale", "casa", "buco", "orso", "terra", "rifugio"] },
+{ word: "Grotta", taboo: ["caverna", "roccia", "buio", "montagna", "stalattite", "speleologo"] },
+{ word: "Falda acquifera", taboo: ["acqua", "sottosuolo", "terreno", "pozzo", "sorgente", "falda"] },
+{ word: "Laguna", taboo: ["mare", "acqua", "costa", "Venezia", "isola", "salata"] },
+{ word: "Steppa", taboo: ["pianura", "erba", "Russia", "deserto", "Asia", "prateria"] },
+{ word: "Carcassa", taboo: ["morto", "animale", "corpo", "cadavere", "ossa", "decomposizione"] },
+{ word: "Onnivoro", taboo: ["carne", "piante", "mangiare", "animale", "dieta", "tutto"] },
+{ word: "Carnivoro", taboo: ["carne", "animale", "predatore", "mangia", "leone", "dieta"] },
+{ word: "Erbivoro", taboo: ["erba", "piante", "animale", "mangiare", "mucca", "vegetali"] },
+{ word: "Sisma", taboo: ["terremoto", "scossa", "terra", "magnitudo", "epicentro", "distruzione"] },
+{ word: "Placca tettonica", taboo: ["terra", "continente", "terremoto", "crosta", "movimento", "faglia"] },
+{ word: "Vaccino", taboo: ["richiamo", "iniezione", "virus", "malattia", "ago", "dose"] },
+{ word: "Covid-19", taboo: ["coronavirus", "pandemia", "virus", "mascherina", "lockdown", "vaccino"] },
+{ word: "Vaiolo", taboo: ["malattia", "virus", "pustole", "vaccino", "pelle", "contagio"] },
+{ word: "Lebbra", taboo: ["malattia", "pelle", "contagio", "batterio", "Hansen", "medievale"] },
+{ word: "Rabbia", taboo: ["cane", "morso", "malattia", "virus", "saliva", "vaccino"] },
+{ word: "Papule", taboo: ["pelle", "brufolo", "dermatologia", "rilievo", "vesciche", "bollicina"] },
+{ word: "Poseidonie", taboo: ["mare", "pianta", "alghe", "fondale", "Mediterraneo", "prateria"] },
+{ word: "Ginestra", taboo: ["fiore", "pianta", "giallo", "arbusto", "profumo", "primavera"] },
+{ word: "Lavanda", taboo: ["viola", "profumo", "fiore", "Provenza", "pianta", "aromatica"] },
+{ word: "Mimosa", taboo: ["giallo", "fiore", "marzo", "donna", "festa", "profumo"] },
+{ word: "Ramo", taboo: ["albero", "tronco", "foglie", "legno", "pianta", "ramoscello"] },
+      
+    ],
+  },
 };
 
 
@@ -1554,6 +1982,7 @@ animali: {
     teamNames: ["Squadra 1", "Squadra 2"],
     turnSeconds: 60,
     targetScore: 30,
+    passLimit: 0, // 0 = illimitato; regolabile da 1 a 50
 
     deck: [],        // mazzo mescolato di parole pronte da pescare
     discard: [],      // parole già usate in questa partita (per rimescolare quando il mazzo finisce)
@@ -1599,6 +2028,7 @@ animali: {
         teamNames: state.teamNames,
         turnSeconds: state.turnSeconds,
         targetScore: state.targetScore,
+        passLimit: state.passLimit,
       }));
     } catch (e) { /* localStorage non disponibile: pazienza, si riparte con i default */ }
   }
@@ -1615,6 +2045,7 @@ animali: {
       if (Array.isArray(s.teamNames)) state.teamNames = s.teamNames;
       if (s.turnSeconds) state.turnSeconds = s.turnSeconds;
       if (s.targetScore) state.targetScore = s.targetScore;
+      if (typeof s.passLimit === "number" && s.passLimit >= 0) state.passLimit = Math.min(50, s.passLimit);
     } catch (e) { /* ignora impostazioni corrotte */ }
   }
 
@@ -1677,41 +2108,117 @@ animali: {
 
   function clearSetupError() { $("setup-error").textContent = ""; }
 
-  $("teams-minus").addEventListener("click", () => {
-    state.teamCount = Math.max(2, state.teamCount - 1);
-    $("teams-value").textContent = state.teamCount;
-    renderTeamNameInputs();
-  });
-  $("teams-plus").addEventListener("click", () => {
-    state.teamCount = Math.min(8, state.teamCount + 1);
-    $("teams-value").textContent = state.teamCount;
-    renderTeamNameInputs();
+  /* ------------------------------------------------------------
+     Helper generico: valore regolabile con stepper +/- E editabile
+     digitando direttamente il numero nel campo di testo.
+     ------------------------------------------------------------ */
+  function bindEditableStepper({ inputId, minusId, plusId, min, max, step, get, set, onChange }) {
+    const input = $(inputId);
+
+    function clamp(n) {
+      if (Number.isNaN(n)) return get();
+      return Math.min(max, Math.max(min, Math.round(n)));
+    }
+
+    function refresh() {
+      input.value = String(get());
+    }
+
+    $(minusId).addEventListener("click", () => {
+      set(clamp(get() - step));
+      refresh();
+      if (onChange) onChange();
+    });
+    $(plusId).addEventListener("click", () => {
+      set(clamp(get() + step));
+      refresh();
+      if (onChange) onChange();
+    });
+
+    input.addEventListener("focus", () => input.select());
+    input.addEventListener("input", () => {
+      // consenti solo cifre mentre si digita
+      input.value = input.value.replace(/[^\d]/g, "");
+    });
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") input.blur();
+    });
+    input.addEventListener("blur", () => {
+      const n = clamp(parseInt(input.value, 10));
+      set(n);
+      refresh();
+      if (onChange) onChange();
+    });
+
+    refresh();
+    return refresh;
+  }
+
+  const refreshTeamsValue = bindEditableStepper({
+    inputId: "teams-value", minusId: "teams-minus", plusId: "teams-plus",
+    min: 2, max: 8, step: 1,
+    get: () => state.teamCount,
+    set: (v) => { state.teamCount = v; },
+    onChange: renderTeamNameInputs,
   });
 
-  $("time-minus").addEventListener("click", () => {
-    state.turnSeconds = Math.max(20, state.turnSeconds - 10);
-    $("time-value").textContent = state.turnSeconds;
-  });
-  $("time-plus").addEventListener("click", () => {
-    state.turnSeconds = Math.min(180, state.turnSeconds + 10);
-    $("time-value").textContent = state.turnSeconds;
+  const refreshTimeValue = bindEditableStepper({
+    inputId: "time-value", minusId: "time-minus", plusId: "time-plus",
+    min: 20, max: 180, step: 10,
+    get: () => state.turnSeconds,
+    set: (v) => { state.turnSeconds = v; },
   });
 
-  $("score-minus").addEventListener("click", () => {
-    state.targetScore = Math.max(10, state.targetScore - 5);
-    $("score-value").textContent = state.targetScore;
+  const refreshScoreValue = bindEditableStepper({
+    inputId: "score-value", minusId: "score-minus", plusId: "score-plus",
+    min: 10, max: 100, step: 5,
+    get: () => state.targetScore,
+    set: (v) => { state.targetScore = v; },
   });
-  $("score-plus").addEventListener("click", () => {
-    state.targetScore = Math.min(100, state.targetScore + 5);
-    $("score-value").textContent = state.targetScore;
+
+  /* ------------------------------------------------------------
+     Parole scartabili: 0 = illimitato (mostrato come "∞"),
+     regolabile fino a un massimo di 50.
+     ------------------------------------------------------------ */
+  const passInput = $("pass-value");
+  function refreshPassValue() {
+    passInput.value = state.passLimit === 0 ? "∞" : String(state.passLimit);
+  }
+  function clampPassLimit(n) {
+    if (Number.isNaN(n)) return 0;
+    return Math.min(50, Math.max(0, Math.round(n)));
+  }
+  $("pass-minus").addEventListener("click", () => {
+    state.passLimit = clampPassLimit(state.passLimit - 1);
+    refreshPassValue();
+  });
+  $("pass-plus").addEventListener("click", () => {
+    state.passLimit = clampPassLimit(state.passLimit + 1);
+    refreshPassValue();
+  });
+  passInput.addEventListener("focus", () => passInput.select());
+  passInput.addEventListener("input", () => {
+    passInput.value = passInput.value.replace(/[^\d]/g, "");
+  });
+  passInput.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") passInput.blur();
+  });
+  passInput.addEventListener("blur", () => {
+    if (passInput.value.trim() === "") {
+      state.passLimit = 0;
+    } else {
+      state.passLimit = clampPassLimit(parseInt(passInput.value, 10));
+    }
+    refreshPassValue();
   });
 
   function renderSetupScreen() {
     renderCategoryChips();
-    $("teams-value").textContent = state.teamCount;
+    refreshTeamsValue();
     renderTeamNameInputs();
-    $("time-value").textContent = state.turnSeconds;
-    $("score-value").textContent = state.targetScore;
+    refreshTimeValue();
+    refreshScoreValue();
+    refreshPassValue();
     clearSetupError();
   }
 
@@ -1782,6 +2289,7 @@ animali: {
 
     $("game-team-name").textContent = state.teamNames[state.activeTeam];
     updateRoundScoreDisplay();
+    updatePassCountDisplay();
     nextCard();
     updateTimerDisplay();
     showScreen("screen-game");
@@ -1806,7 +2314,10 @@ animali: {
     const circumference = 283; // 2 * pi * 45, arrotondato, coerente col path SVG
     const ratio = t / total;
     $("timer-ring-fg").style.strokeDashoffset = String(circumference * (1 - ratio));
-    $("timer").classList.toggle("is-low", t <= 10);
+
+    const timer = $("timer");
+    timer.classList.toggle("is-mid", t <= 30 && t > 10);
+    timer.classList.toggle("is-low", t <= 10);
   }
 
   function fillCardContent(wordEntry) {
@@ -1827,9 +2338,9 @@ animali: {
     // reset posizione/rotazione e ritrigghera l'animazione di ingresso
     card.classList.remove("is-flying", "is-returning", "is-entering");
     card.style.transition = "none";
-    card.style.transform = "translateY(0) rotate(0deg)";
+    card.style.transform = "translate(0, 0) rotate(0deg)";
     card.style.opacity = "1";
-    setSwipeHintOpacity(0, 0);
+    setSwipeHintOpacity(0, 0, 0);
     void card.offsetWidth; // forza il reflow prima di ri-applicare l'animazione
     card.style.transition = "";
     card.classList.add("is-entering");
@@ -1837,6 +2348,11 @@ animali: {
 
   function updateRoundScoreDisplay() {
     $("round-score").textContent = state.roundCorrect;
+  }
+
+  function updatePassCountDisplay() {
+    $("pass-count-value").textContent = state.roundPass;
+    $("pass-count-limit").textContent = state.passLimit > 0 ? ` / ${state.passLimit}` : "";
   }
 
   function registerCorrect() {
@@ -1852,31 +2368,44 @@ animali: {
     nextCard();
   }
 
-  $("btn-pass").addEventListener("click", () => {
+  function registerPass() {
+    // parola passata volontariamente: niente punto, niente penalità
     state.roundPass += 1;
+    updatePassCountDisplay();
+    // se è impostato un limite di parole scartabili e lo abbiamo raggiunto, il turno finisce subito
+    if (state.passLimit > 0 && state.roundPass >= state.passLimit) {
+      clearInterval(state.timerId);
+      endTurn();
+      return;
+    }
     nextCard();
-  });
+  }
 
   /* ------------------------------------------------------------
-     Swipe della carta: su = indovinata, giù = tabù
+     Swipe della carta: su = indovinata, giù = tabù, destra = passa
      ------------------------------------------------------------ */
-  const SWIPE_THRESHOLD = 90; // px di trascinamento verticale per validare lo swipe
+  const SWIPE_THRESHOLD = 90; // px di trascinamento per validare lo swipe
 
   let dragging = false;
+  let dragStartX = 0;
   let dragStartY = 0;
+  let dragDeltaX = 0;
   let dragDeltaY = 0;
-  let cardEl = null;
+  let cardEl = $("word-card");
 
-  function setSwipeHintOpacity(upOpacity, downOpacity) {
+  function setSwipeHintOpacity(upOpacity, downOpacity, rightOpacity) {
     $("hint-up").style.opacity = upOpacity;
     $("hint-down").style.opacity = downOpacity;
+    $("hint-right").style.opacity = rightOpacity;
   }
 
   function onPointerDown(e) {
     if (dragging) return;
     dragging = true;
     cardEl = $("word-card");
+    dragStartX = e.clientX;
     dragStartY = e.clientY;
+    dragDeltaX = 0;
     dragDeltaY = 0;
     cardEl.classList.remove("is-entering", "is-returning", "is-flying");
     cardEl.classList.add("is-dragging");
@@ -1885,15 +2414,24 @@ animali: {
 
   function onPointerMove(e) {
     if (!dragging) return;
+    dragDeltaX = e.clientX - dragStartX;
     dragDeltaY = e.clientY - dragStartY;
-    const rotate = dragDeltaY / 22;
-    cardEl.style.transform = `translateY(${dragDeltaY}px) rotate(${rotate}deg)`;
+    const rotate = (dragDeltaX / 18) + (dragDeltaY / 26);
+    cardEl.style.transform = `translate(${dragDeltaX}px, ${dragDeltaY}px) rotate(${rotate}deg)`;
 
-    const progress = Math.min(1, Math.abs(dragDeltaY) / SWIPE_THRESHOLD);
-    if (dragDeltaY < 0) {
-      setSwipeHintOpacity(progress, 0);
+    const absX = Math.abs(dragDeltaX);
+    const absY = Math.abs(dragDeltaY);
+    if (absX > absY) {
+      // gesto prevalentemente orizzontale: solo verso destra conta come "passa"
+      const progress = dragDeltaX > 0 ? Math.min(1, dragDeltaX / SWIPE_THRESHOLD) : 0;
+      setSwipeHintOpacity(0, 0, progress);
     } else {
-      setSwipeHintOpacity(0, progress);
+      const progress = Math.min(1, absY / SWIPE_THRESHOLD);
+      if (dragDeltaY < 0) {
+        setSwipeHintOpacity(progress, 0, 0);
+      } else {
+        setSwipeHintOpacity(0, progress, 0);
+      }
     }
   }
 
@@ -1902,9 +2440,14 @@ animali: {
     dragging = false;
     cardEl.classList.remove("is-dragging");
 
-    if (dragDeltaY <= -SWIPE_THRESHOLD) {
+    const absX = Math.abs(dragDeltaX);
+    const absY = Math.abs(dragDeltaY);
+
+    if (dragDeltaX >= SWIPE_THRESHOLD && absX > absY) {
+      flyOut("right");
+    } else if (dragDeltaY <= -SWIPE_THRESHOLD && absY >= absX) {
       flyOut("up");
-    } else if (dragDeltaY >= SWIPE_THRESHOLD) {
+    } else if (dragDeltaY >= SWIPE_THRESHOLD && absY >= absX) {
       flyOut("down");
     } else {
       snapBack();
@@ -1913,22 +2456,35 @@ animali: {
 
   function snapBack() {
     cardEl.classList.add("is-returning");
-    cardEl.style.transform = "translateY(0) rotate(0deg)";
-    setSwipeHintOpacity(0, 0);
+    cardEl.style.transform = "translate(0, 0) rotate(0deg)";
+    setSwipeHintOpacity(0, 0, 0);
   }
 
   function flyOut(direction) {
     cardEl.classList.add("is-flying");
-    setSwipeHintOpacity(direction === "up" ? 1 : 0, direction === "down" ? 1 : 0);
-    const flyDistance = direction === "up" ? "-160%" : "160%";
-    const flyRotate = direction === "up" ? -10 : 10;
-    cardEl.style.transform = `translateY(${flyDistance}) rotate(${flyRotate}deg)`;
+    setSwipeHintOpacity(
+      direction === "up" ? 1 : 0,
+      direction === "down" ? 1 : 0,
+      direction === "right" ? 1 : 0
+    );
+
+    let transformValue;
+    if (direction === "right") {
+      transformValue = "translate(160%, 0) rotate(16deg)";
+    } else {
+      const flyDistance = direction === "up" ? "-160%" : "160%";
+      const flyRotate = direction === "up" ? -10 : 10;
+      transformValue = `translateY(${flyDistance}) rotate(${flyRotate}deg)`;
+    }
+    cardEl.style.transform = transformValue;
     cardEl.style.opacity = "0";
 
     const onEnd = () => {
       cardEl.removeEventListener("transitionend", onEnd);
       if (direction === "up") {
         registerCorrect();
+      } else if (direction === "right") {
+        registerPass();
       } else {
         registerTaboo();
       }
@@ -1946,10 +2502,11 @@ animali: {
     // accessibilità: frecce da tastiera come alternativa allo swipe
     card.setAttribute("tabindex", "0");
     card.setAttribute("role", "group");
-    card.setAttribute("aria-label", "Carta parola. Freccia su per indovinata, freccia giù per tabù.");
+    card.setAttribute("aria-label", "Carta parola. Freccia su per indovinata, freccia giù per tabù, freccia destra per passare.");
     card.addEventListener("keydown", (e) => {
       if (e.key === "ArrowUp") { e.preventDefault(); flyOut("up"); }
       if (e.key === "ArrowDown") { e.preventDefault(); flyOut("down"); }
+      if (e.key === "ArrowRight") { e.preventDefault(); flyOut("right"); }
     });
   }
   initCardSwipe();
